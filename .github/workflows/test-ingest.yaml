@@ -52,13 +52,7 @@ jobs:
 
       - name: Install dependencies [if not cached]
         working-directory: ingest
-        # @openrobops/iso21423 comes from npm.pkg.github.com, which requires
-        # auth even for public packages; GITHUB_TOKEN suffices.
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          npm config set //npm.pkg.github.com/:_authToken="$GH_TOKEN"
-          npm ci
+        run: npm ci
         if: steps.cache-node-modules.outputs.cache-hit != 'true'
 
       - name: Import shared code
