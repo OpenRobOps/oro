@@ -74,9 +74,6 @@
   font-size: 15px;
   fill: var(--map-ink);
 }
-.t.compact {
-  font-size: 13px;
-}
 .s {
   font-size: 12.5px;
   fill: var(--map-mute);
@@ -100,7 +97,8 @@
   fill: var(--map-acc);
 }
 
-.link line {
+.link path {
+  fill: none;
   stroke: var(--map-line);
   stroke-width: 2;
 }
@@ -113,7 +111,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
 }
-.link.on line {
+.link.on path {
   stroke: var(--map-acc);
   stroke-width: 3.5;
 }

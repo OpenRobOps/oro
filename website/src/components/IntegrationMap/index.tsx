@@ -8,15 +8,16 @@ type Row = 'top' | 'bot';
 type Selection = {top: string | null; bot: string | null; core: boolean};
 const NONE: Selection = {top: null, bot: null, core: false};
 
-// Split a label into two balanced lines when it will not fit on one.
-function wrap2(text: string, maxChars: number): string[] {
-  if (text.length <= maxChars) return [text];
-  const mid = text.length / 2;
-  let cut = -1;
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] === ' ' && (cut < 0 || Math.abs(i - mid) <= Math.abs(cut - mid))) cut = i;
+// Greedy word wrap by estimated width. A single word longer than the limit
+// stays on its own line.
+function wrap(text: string, maxChars: number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(' ')) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && last.length + 1 + word.length <= maxChars) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
   }
-  return cut < 0 ? [text] : [text.slice(0, cut), text.slice(cut + 1)];
+  return lines;
 }
 
 const via = (it: MapItem) => it.link + (it.sublink ? ` · ${it.sublink}` : '');
@@ -156,22 +157,36 @@ export default function IntegrationMap(): ReactNode {
 
   // Three sizes: full (titles, subtitles, link labels), compact with link
   // labels, and compact without them.
-  const full = (W - 24) / 3 >= 230;
-  const labels = (W - 24) / 3 >= 180;
+  const full = W >= 740;
+  const labels = W >= 560;
   const gap = full ? 12 : 8;
-  const bw = (W - 2 * gap) / 3;
-  const th = full ? 78 : 58;
+  // Each row divides the width evenly among its own boxes.
+  const bwT = (W - (D.top.length - 1) * gap) / D.top.length;
+  const bwB = (W - (D.bot.length - 1) * gap) / D.bot.length;
+  // Compact boxes show the short title, wrapped to fit; the tallest label
+  // sets the box height for both rows.
+  const compactFont = (bw: number) => (bw < 80 ? 11 : 13);
+  const compactLines = (it: MapItem, bw: number) => wrap(it.short, Math.floor((bw - 8) / (compactFont(bw) * 0.65)));
+  const maxLines = Math.max(...D.top.map((it) => compactLines(it, bwT).length), ...D.bot.map((it) => compactLines(it, bwB).length));
+  const th = full ? 78 : Math.max(58, 24 + 17 * maxLines);
   const vg = labels ? 92 : 64;
   const oh = full ? 64 : 52;
   const yT = full ? 22 : 0;
   const yC = yT + th + vg;
   const yB = yC + oh + vg;
   const H = yB + th + (full ? 24 : 4);
-  const x0 = (i: number) => i * (bw + gap);
-  const cx = (i: number) => x0(i) + bw / 2;
+  const cxT = (i: number) => i * (bwT + gap) + bwT / 2;
+  const cxB = (i: number) => i * (bwB + gap) + bwB / 2;
+  // Robots that share a protocol join into one labelled line to OpenRobOps.
+  const yJ = yB - (labels ? 24 : 18);
+  const trunkOf = (it: MapItem) => {
+    const xs = D.bot.flatMap((x, i) => (via(x) === via(it) ? [cxB(i)] : []));
+    return (xs[0] + xs[xs.length - 1]) / 2;
+  };
 
   const both = !!(sel.top && sel.bot);
   const any = !!(sel.top || sel.bot);
+  const selBot = D.bot.find((x) => x.id === sel.bot);
   const choose = (row: Row, id: string) => {
     setSel((s) => ({...s, core: false, [row]: s[row] === id ? null : id}));
     setTipId(null);
@@ -199,41 +214,69 @@ export default function IntegrationMap(): ReactNode {
     onBlur: () => setTipId(null),
   });
 
-  const link = (it: MapItem, i: number, y1: number, y2: number) => {
-    const on = it.id === sel.top || it.id === sel.bot;
+  const linkLabel = (it: MapItem, x: number, y1: number, y2: number) => {
     const my = (y1 + y2) / 2 + (it.sublink ? -3 : 4);
     return (
-      <g key={it.id} className={clsx(styles.link, on && styles.on, any && !on && styles.dim)}>
-        <line x1={cx(i)} y1={y1} x2={cx(i)} y2={y2} />
-        {labels && (
-          <text x={cx(i) + 8} y={my}>
+      labels && (
+        <>
+          <text x={x + 8} y={my}>
             {it.link}
           </text>
-        )}
-        {labels && it.sublink && (
-          <text x={cx(i) + 8} y={my + 15} className={styles.sublink}>
-            {it.sublink}
-          </text>
-        )}
-      </g>
+          {it.sublink && (
+            <text x={x + 8} y={my + 15} className={styles.sublink}>
+              {it.sublink}
+            </text>
+          )}
+        </>
+      )
     );
   };
+  const linkClass = (on: boolean) => clsx(styles.link, on && styles.on, any && !on && styles.dim);
+  const topLink = (it: MapItem, i: number) => (
+    <g key={it.id} className={linkClass(it.id === sel.top)}>
+      <path d={`M${cxT(i)} ${yT + th}V${yC}`} />
+      {linkLabel(it, cxT(i), yT + th, yC)}
+    </g>
+  );
+  // Drawn per robot so the selected one can light up its own route; the
+  // selected route is painted last so it sits on top of the shared trunk.
+  const botLinks = [...D.bot.keys()]
+    .sort((a, b) => Number(D.bot[a].id === sel.bot) - Number(D.bot[b].id === sel.bot))
+    .map((i) => {
+      const it = D.bot[i];
+      return (
+        <g key={it.id} className={linkClass(it.id === sel.bot)}>
+          <path d={`M${cxB(i)} ${yB}V${yJ}H${trunkOf(it)}V${yC + oh}`} />
+        </g>
+      );
+    });
+  // One label per protocol, lit when any robot using it is selected.
+  const botLabels = D.bot
+    .filter((it, i) => D.bot.findIndex((x) => via(x) === via(it)) === i)
+    .map((it) => (
+      <g key={it.id} className={linkClass(!!selBot && via(selBot) === via(it))}>
+        {linkLabel(it, trunkOf(it), yC + oh, yJ)}
+      </g>
+    ));
 
   const node = (it: MapItem, i: number, y: number, row: Row) => {
+    const bw = row === 'top' ? bwT : bwB;
+    const x0 = i * (bw + gap);
+    const fs = compactFont(bw);
     const picked = sel[row] === it.id;
-    const lines = wrap2(it.short, Math.floor((bw - 12) / 7.5));
+    const lines = compactLines(it, bw);
     return (
       <g
         key={it.id}
         className={clsx(styles.node, picked && styles.sel, both && !picked && styles.dim)}
         {...buttonProps(it.id, `${it.name}. ${it.tip}`, picked, () => choose(row, it.id))}>
-        <rect x={x0(i)} y={y} width={bw} height={th} rx={10} />
+        <rect x={x0} y={y} width={bw} height={th} rx={10} />
         {full ? (
           <>
-            <text x={x0(i) + 14} y={y + 32} className={styles.t}>
+            <text x={x0 + 14} y={y + 32} className={styles.t}>
               {it.title}
             </text>
-            <text x={x0(i) + 14} y={y + 54} className={styles.s}>
+            <text x={x0 + 14} y={y + 54} className={styles.s}>
               {it.sub}
             </text>
           </>
@@ -241,8 +284,9 @@ export default function IntegrationMap(): ReactNode {
           lines.map((line, n) => (
             <text
               key={n}
-              x={cx(i)}
+              x={x0 + bw / 2}
               y={y + th / 2 + 5 + (n - (lines.length - 1) / 2) * 17}
+              style={{fontSize: fs}}
               textAnchor="middle"
               className={clsx(styles.t, styles.compact)}>
               {line}
@@ -265,8 +309,9 @@ export default function IntegrationMap(): ReactNode {
                 Consumers
               </text>
             )}
-            {D.top.map((it, i) => link(it, i, yT + th, yC))}
-            {D.bot.map((it, i) => link(it, i, yC + oh, yB))}
+            {D.top.map(topLink)}
+            {botLinks}
+            {botLabels}
             {D.top.map((it, i) => node(it, i, yT, 'top'))}
             <g
               className={clsx(styles.node, styles.core, both && styles.on)}
