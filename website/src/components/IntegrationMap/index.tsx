@@ -140,7 +140,8 @@ export default function IntegrationMap(): ReactNode {
     return () => ro.disconnect();
   }, []);
 
-  // Place the tooltip above the hovered box, or below it when there is no room.
+  // Place the tooltip away from the middle of the diagram: below a robot box,
+  // above anything else, so it never covers the OpenRobOps box or the links.
   useLayoutEffect(() => {
     const tip = tipRef.current!;
     const g = tipId && svgRef.current!.querySelector(`[data-id="${tipId}"]`);
@@ -148,10 +149,9 @@ export default function IntegrationMap(): ReactNode {
     const fr = figRef.current!.getBoundingClientRect();
     const r = g.getBoundingClientRect();
     const left = Math.max(8, Math.min(r.left - fr.left + r.width / 2 - tip.offsetWidth / 2, fr.width - tip.offsetWidth - 8));
-    let top = r.top - fr.top - tip.offsetHeight - 8;
-    if (top < 4) top = r.bottom - fr.top + 8;
+    const below = D.bot.some((x) => x.id === tipId);
     tip.style.left = `${left}px`;
-    tip.style.top = `${top}px`;
+    tip.style.top = `${below ? r.bottom - fr.top + 8 : r.top - fr.top - tip.offsetHeight - 8}px`;
   }, [tipId, W]);
 
   // Three sizes: full (titles, subtitles, link labels), compact with link

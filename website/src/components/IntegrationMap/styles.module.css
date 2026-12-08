@@ -133,8 +133,10 @@
 .tip {
   position: absolute;
   pointer-events: none;
-  background: var(--map-ink);
-  color: var(--map-box);
+  background: var(--oro-color-raised);
+  color: var(--map-ink);
+  border: 1px solid var(--oro-color-border-muted);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
   font-size: 13.5px;
   line-height: 1.45;
   padding: 10px 12px;
