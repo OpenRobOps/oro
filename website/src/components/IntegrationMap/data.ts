@@ -39,13 +39,13 @@ export const D: {
   top: [
     {
       id: 'app',
-      title: 'ORO app',
-      short: 'ORO app',
-      sub: 'Use as is, or customize the UI',
-      name: 'The ORO app',
+      title: 'ORO UI',
+      short: 'ORO UI',
+      sub: 'Use as is, or customize it',
+      name: 'The ORO UI',
       link: 'Built in',
-      tip: 'ORO’s own web app. Use it directly as your robot operations tool, or customize its UI for your deployment.',
-      how: 'The ORO app ships with ORO, so there is nothing to connect. Use it as is for monitoring, teleoperation and incident handling, or tailor the UI to your deployment with custom dashboards and widgets.',
+      tip: 'ORO’s own web UI. Use it directly as your robot operations tool, or customize it for your deployment.',
+      how: 'The ORO UI ships with ORO, so there is nothing to connect. Use it as is for monitoring, teleoperation and incident handling, or tailor it to your deployment with custom dashboards and widgets.',
       links: [
         {label: 'Dashboards & widgets', href: '/docs/guides/dashboards-widgets'},
         {label: 'Custom widgets', href: '/docs/extending/custom-widgets'},
