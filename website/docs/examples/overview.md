@@ -3,7 +3,7 @@ sidebar_position: 1
 slug: /examples
 ---
 
-# Examples
+# Before you start
 
 Ready-to-run robots for OpenRobOps (ORO), from the
 [OpenRobOps/oro-examples](https://github.com/OpenRobOps/oro-examples) repository.
