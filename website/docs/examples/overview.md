@@ -7,19 +7,19 @@ slug: /examples
 
 Ready-to-run robots for OpenRobOps (ORO), from the
 [OpenRobOps/oro-examples](https://github.com/OpenRobOps/oro-examples) repository.
-Each example is a Docker environment with a simulated robot, the InOrbit ROS2 agent, and the ORO
+Each example connects a robot to ORO through the InOrbit ROS2 agent, and comes with the ORO
 configuration (dashboards, data sources, statuses, incidents, actions) that goes with it.
 Start one, apply its config, and the robot shows up in ORO with live data.
 
 | Example | Robot | Best for |
 |---|---|---|
 | [TurtleBot3 in Gazebo](./turtlebot-gazebo-sim.md) | TurtleBot3 Burger: fake, Gazebo or a real one | Teleop, waypoints, missions, live SLAM + Nav2, ORO actions that run scripts |
-| [Flatland Nav2](./flatland-nav2-sim.md) | Diff-drive AMR in a 2D office | Nav2 on a known map, battery and charging docks, camera, ROS diagnostics |
+| [Flatland Nav2](./flatland-nav2-sim.md) | Diff-drive AMR in a 2D office, from [sim-flatland](https://github.com/OpenRobOps/sim-flatland) | Nav2 on a known map, battery and charging docks, camera, ROS diagnostics |
 
 Not sure? Start with **Flatland**: no 3D simulator, light on CPU, and the full ORO feature set
 in a few minutes.
 
-## Before you start
+## What you need
 
 1. ORO running locally: see [Quick Start](../getting-started/quick-start.md).
    The examples expect it at `http://localhost:3000/`.
@@ -31,9 +31,9 @@ in a few minutes.
    oro context add local --url http://localhost:3000/api --api-key <API_KEY>
    ```
 4. A robot API key for the agent: any value from `robotApiKeys` in `oro/app/settings.json`.
-5. The repository, with submodules (Flatland builds from upstream source):
+5. The examples repository:
    ```bash
-   git clone --recurse-submodules https://github.com/OpenRobOps/oro-examples.git
+   git clone https://github.com/OpenRobOps/oro-examples.git
    ```
 
 :::warning[One example per ORO instance]

@@ -8,29 +8,34 @@ A simulated diff-drive AMR in a 20 x 20 m multi-room office, built on the
 [Flatland](https://github.com/avidbots/flatland) 2D simulator and the full Nav2 stack on ROS 2 Jazzy.
 It has a battery with charging docks, a synthetic camera and ROS diagnostics.
 
-Source: [`oro-examples/flatland-nav2-sim`](https://github.com/OpenRobOps/oro-examples/tree/main/flatland-nav2-sim)
+- Simulator: [OpenRobOps/sim-flatland](https://github.com/OpenRobOps/sim-flatland)
+- ORO configuration and steps: [`oro-examples/flatland-nav2-sim`](https://github.com/OpenRobOps/oro-examples/tree/main/flatland-nav2-sim)
 
 ## Run it
 
-1. Agent credentials. Copy the template and set `INORBIT_KEY` to a robot API key:
+1. Get the simulator (clone with submodules, Flatland builds from upstream source):
    ```bash
-   cd oro-examples/flatland-nav2-sim
+   git clone --recurse-submodules https://github.com/OpenRobOps/sim-flatland.git
+   ```
+2. Agent credentials. In `sim-flatland`, copy the template:
+   ```bash
+   cd sim-flatland
    cp local/agent.env.sh.example local/agent.env.sh
    ```
-2. ORO config:
+   Set `INORBIT_KEY` to a robot API key and `INORBIT_URL` to `http://localhost:3000/`.
+3. ORO config, from `oro-examples/flatland-nav2-sim`:
    ```bash
    oro apply -f oro-config/config.yaml      # data sources, dashboards, actions, statuses, ModuleStates
    oro apply -f oro-config/maps.yaml        # rendered office map
    oro apply -f oro-config/footprint.yaml   # robot outline on the map
    oro apply -f oro-config/paths.yaml       # planned path styling
    ```
-3. Build and start the simulation with the agent:
+4. Start the simulation with the agent, in `sim-flatland`:
    ```bash
-   git submodule update --init    # only if you cloned without --recurse-submodules
    xhost +local:docker
-   COMPOSE_PROFILES=agent docker compose up --build
+   COMPOSE_PROFILES=agent docker compose up
    ```
-   The first build compiles Flatland and takes several minutes. Without `COMPOSE_PROFILES=agent`
+   Compose pulls the published simulator image. Without `COMPOSE_PROFILES=agent`
    the simulation runs alone, with no ORO connection.
 
 ## What to expect
@@ -56,19 +61,23 @@ Incidents: **Battery low** (below 30% warning, below 15% error) and **Message**.
 
 ## Other ways to run it
 
+In `sim-flatland`:
+
 ```bash
-docker compose run --rm flatland-nav2 --no-rviz          # headless
+COMPOSE_PROFILES=agent docker compose up -d agent          # headless: agent first,
+docker compose run --rm flatland-nav2 --no-rviz           # then the simulation without RViz
 docker compose --profile rviz-separate up rviz           # RViz in its own container
 docker compose -f docker-compose.nvidia.yml up           # render on an NVIDIA GPU
+docker compose build                                     # build the image from source
 ```
 
 ## Troubleshooting
 
-- Agent log: `flatland-nav2-sim/local/inorbit_agent.log` (also tailed by the `agent_logs` container).
+- Agent log: `sim-flatland/local/inorbit_agent.log` (also tailed by the `agent_logs` container).
 - RViz doesn't open: run `xhost +local:docker` and check `echo $DISPLAY`.
 
-More (battery and camera parameters, diagnostics, ROS topics): the example's
-[README](https://github.com/OpenRobOps/oro-examples/tree/main/flatland-nav2-sim).
+More (battery and camera parameters, diagnostics, ROS topics): the
+[sim-flatland README](https://github.com/OpenRobOps/sim-flatland).
 
 :::note[ISO 21423]
 This page covers the ROS2 agent. To connect a Flatland robot as an ISO 21423 robot instead, see
