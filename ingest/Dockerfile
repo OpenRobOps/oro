@@ -33,16 +33,9 @@ FROM node:24-bookworm AS deps
 USER node
 WORKDIR /home/node/src
 
-COPY --chown=node:node package.json package-lock.json .npmrc ./
+COPY --chown=node:node package.json package-lock.json ./
 
-# @openrobops/iso21423 comes from npm.pkg.github.com (scope mapped in .npmrc),
-# which requires auth even for public packages. The token arrives as a
-# BuildKit secret so it never lands in a layer; the transient ~/.npmrc auth
-# line is removed in the same RUN.
-RUN --mount=type=secret,id=gh_token,env=GH_TOKEN \
-    npm config set //npm.pkg.github.com/:_authToken="$GH_TOKEN" && \
-    npm ci --omit=dev && \
-    npm config delete //npm.pkg.github.com/:_authToken
+RUN npm ci --omit=dev
 
 # -----------------------------------------------------------------------------
 # Stage 2: runtime

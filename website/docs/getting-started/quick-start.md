@@ -163,7 +163,8 @@ from step 6:
 
 Once the simulator is running, you should see a robot appear in the fleet view
 at `http://localhost:3000/` with live localization, vitals, and laser data.
-Flatland can also connect as an [ISO 21423 robot](../iso21423/flatland-simulator.md).
+Flatland can also connect as an [ISO 21423 robot](../iso21423/flatland-simulator.md) through the
+[`iso21423_ros`](https://github.com/OpenRobOps/iso21423_ros) ROS 2 connector.
 
 ## Next Steps
 
